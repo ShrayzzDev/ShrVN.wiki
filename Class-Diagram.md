@@ -7,6 +7,6 @@ Due to the sheer amount of information this page would have if I put every expla
 
 So first, the current (and for the momment, only) class diagram of ShrVN
 
-![First Diagram Version](http://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/wiki/ShrayzzDev/ShrVN/diagram.puml)
+![First Diagram Version](http://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/wiki/ShrayzzDev/ShrVN/diagram.iuml)
 
 And I say it's first because like I already said, this has a lot of problems and I want to change quite a lot of things with it. So I won't explain this one, But I Still think it is interesting to put it here (I had to do it anyway to change it for another thing)

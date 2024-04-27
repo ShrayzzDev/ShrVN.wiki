@@ -1,0 +1,524 @@
+@startuml Screen Class Diagram
+
+struct SaveData {
+    + script_line: long long
+    + nb_dial: long long
+}
+
+enum SaveMenuState {
+    Loading
+    Saving
+}
+
+struct Dialogue {
+    m_texture: SDL_Texture* 
+    m_text: String
+    m_rect: SDL_Rect
+}
+
+struct Point {
+    m_x: int
+    m_y: int
+}
+
+enum text_block_shape {
+    base_rectangle
+    fading_rectangle
+}
+
+class Characters {
+    - {static} default_images_keywords: String[]
+    - m_name: String
+    - m_char_pictures: map<string,string>
+    - m_image_folder_name: String
+    - m_name_color_red: UInt8
+    - m_name_color_green: UInt8
+    - m_name_color_blue: UInt8
+    + {static} image_not_found
+    + Characters(name: String, name_red_value: UInt8, name_green_value: UInt8, name_blue_value: UInt8)
+    + GetRedValue(): UInt8
+    + GetGreenValue(): UInt8
+    + GetBlueValue(): UInt8
+    + SetRedValue(red_value: UInt8): void
+    + SetGreenValue(green_value: UInt8): void
+    + SetBlueValue(blue_value: UInt8): void
+    + GetName(): String
+    + GetImage(image_name: String): String
+    + AddImage(image_instance_name: String, image_name: String, image_path: String)
+}
+
+interface ISavesMenuInterpretor {
+    + SetBackgroundImage(params: SavesMenuParameters, bgimg: String)
+    + SetNbPages(params: SavesMenuParameters, nbpages: UInt8)
+    + SetNbSavesPerPages(params: SavesMenuParameters, nbsaves: UInt8)
+}
+
+class SaveMenuInterpretor {
+
+}
+
+SaveMenuInterpretor --|> ISavesMenuInterpretor
+
+class SavesMenuParserer {
+    + SavesMenuParserer(interpretor: ISaveMenuInterpretor*)
+    + ReadSavesMenuParametersFile(file: ifstream)
+}
+
+SavesMenuInterpretor --|> ISavesMenuInterpretor
+SavesMenuParserer --> ISavesMenuInterpretor
+
+struct SavesMenuParameters {
+    m_background_image: String
+    m_nb_pages: UInt8
+    m_nb_saves_per_pages: UInt8
+}
+
+struct Movement {
+    duration: long long
+}
+
+Movement *--> Point: control_points
+
+interface ICharacterInterpretor {
+    + AddChar(Characters_map: map<string,Characters>, inst_name: String, char_name: String, red_value: UInt8, green_value: UInt8, blue_value: UInt8)
+    + AddImage(Characters_map: map<string,Characters>, char_inst_name,)
+}
+
+class CharacterInstantiator {
+
+}
+
+CharacterInstantiator --|> ICharacterInterpretor
+
+class CharacterParserer {
+    + CharacterParserer(interpretor: ICharacterInterpretor*)
+    + ParseCharacterFile() : Map<string,Characters>
+}
+
+interface RenderEventListener {
+    update()
+}
+
+class RenderEventManager {
+    + subscribe(listener: RenderEventListener)
+    + unsubscribe(listener: RenderEventListener)
+    + notify()
+}
+
+RenderEventManager *--> RenderEventListener: m_listeners
+
+class Screen {
+    - m_background_image: SDL_Texture*
+    + RenderWindow(rend: SDL_Renderer*, window_length: UShort, window_height: UShort)
+    + ReactEvent(win: Window*, event: SDL_Event)
+}
+
+class ViewableComponent {
+    RenderComponent()
+}
+
+ViewableComponent --> RenderEventManager : {static} m_render_event_manager
+
+class Button {
+    - m_name: String
+    - m_rect: SDL_Rect
+    - m_texture: SDL_Texture*
+    - m_color: SDL_Color
+    - m_font: TTF_Font*
+    - IsTextTexture: bool
+    - IsTitleShown: bool
+    - m_title: SDL_Texture*
+    + Button(name: String, texture_path: String, rect: SDL_Rect, red: SDL_Renderer*)
+    + Button(name: String, text: String, rect_color: SDL_Color, rect: SDL_Rect, red: SDL_Renderer*)
+    + m_WhenPressed: *(Widnows*,
+Screen*)
+    + IsWhithinBounds(x: short, y: short): bool
+    + GetMiddle(): Point
+}
+
+Button --|> ViewableComponent
+
+class SaveButton {
+    - m_preview: SDL_Texture*
+    - m_last_char_name: SDL_Texture*
+    - m_last_dialogue: SDL_Texture*
+    - m_save: Save*
+    - m_no_save_font: TTF_Font*
+    - m_char_name_font: TTF_Font*
+    - m_dial_font: TTF_Font*
+    + SaveButton(rect: SDL_Rect)
+    + SetSave(save: Save*, rend: SDL_Renderer*)
+    + LoadImage(save_slot: UInt8, save_page: UInt8, rend: SDL_Renderer*)
+}
+
+SaveButton --|> Button
+
+enum CurrentScreenEnum {
+    in_game
+    save
+    load
+    settings
+}
+
+class Sprite {
+    - m_position: SDL_Rect
+    - m_texture: SDL_Texture*
+    + Sprite(pos: SDL_Rect, texture: SDL_Texture*)
+    + RenderSprite(rend: SDL_Renderer*)F
+    + GetPos(): SDL_Rect
+    + GetTexture(): SDL_Texture*
+    + IsMovementEmpty(): bool
+    + SetPostToLastMovement(): void  
+    + ClearMovement(): void
+}
+
+Sprite *--> Point: m_movement
+Sprite --|> ViewableComponent
+
+CharacterParserer --> ICharacterInterpretor
+
+Dialogue "1" --> Characters: m_talking
+
+struct InGameMenuParameters {
+    m_bg_img: String
+    m_bg_img_opacity: UInt8
+    m_save_icon: String
+    m_option_icon: String
+    m_title_menu_icon: String
+    m_btn_height: UInt8
+    m_btn_length: UInt8
+}
+
+interface IInGameMenuInterpretor {
+    + SetBackgroundImage(igmp: InGameMenuParameters, bg_img: String)
+    + SetBgImgOpacity(igmp: InGameMenuParameters, opacity: UInt8)   
+    + SetSaveIcon(igmp: InGameMenuParameters, save_icon: String)
+    + SetOptionIcon(igmp: InGameMenuParameters, option_icon: String)
+    + SetTitleMenuIcon(igmp: InGameMenuParameters, ttmi: String)
+    + SetBtnHeight(igmp: InGameMenuParameters, btn_height: UInt8)
+    + SetBtnLength(igmp: InGameMenuParameters, btn_length: UInt8)
+}
+
+class InGameMenuInterpretor {
+
+}
+
+InGameMenuInterpretor --|> IInGameMenuInterpretor
+
+class InGameMenuParserer {
+    + InGameMenuParserer(interpretor: IInGameMenuInterpretor*)
+    + ReadInGameMenuParametersFile(file: ifstream): InGameMenuParameter*
+}
+
+InGameMenuParserer --> IInGameMenuInterpretor
+
+enum text_mode {
+    ADV
+    NVL
+}
+
+struct InGameOverlayParameters {
+    m_text_block_height: UInt8
+    m_text_block_length: UInt8
+    m_text_block_opacity: UInt8
+    m_font_size: UInt8
+    m_font_type: String
+    m_texture_path: String
+}
+
+InGameOverlayParameters --> Point: m_text_block_pos
+InGameOverlayParameters --> in_game_option_position: m_igop_pos
+InGameOverlayParameters --> text_block_shape: m_block_shape
+InGameOverlayParameters --> text_mode: m_text_mode
+
+interface IInGameOverlayerInterpretor {
+    + SetTextMode(igolp: InGameOverlayParameters, text_mode: text_mode)
+    + SetInGameOptionPosition(igolp: InGameOverlayParameters, igoppos: in_game_option_position)
+    + SetTextBlockShape(igolp: InGameOverlayParameters, tbs: text_block_shape)
+    + SetTectBlockHeight(igolp: InGameOverlayParameters, height: UInt8)
+    + SetTextBlockLength(igolp: InGameOverlayParameters, length: UInt8)
+    + SetTextBlockXPos(igolp: InGameOverlayParameters, x_pos: UInt8)
+    + SetTextBlockYPos(igolp: InGameOverlayParameters, y_pos: UInt8)
+    + SetTextBLockOpacity(igolp: InGameOverlayParameters, opacity: UInt8)
+    + SetFontSize(igolp: InGameOverlayParameters, font_size: UInt8)
+    + SetFontType(igolp: InGameOverlayParameters, font_type: String)
+}
+
+class InGameOverlayerInterpretor {
+
+}
+
+InGameOverlayerInterpretor --|> IInGameOverlayerInterpretor
+
+class InGameOverlayParserer {
+    + InGameOverlayParserer(interpretor: IInGameOverlayerInterpretor*)
+    + ReadInGameOverlayParametersFile(file: ifstream): InGameOverlayParameters*
+}
+
+InGameOverlayParserer --> IInGameOverlayerInterpretor: m_interpretor
+
+
+struct MainMenuParameters {
+    m_bg_img: String
+    m_logo_img: String
+}
+
+MainMenuParameters --> Point: m_logo_pos
+MainMenuParameters --> Point: m_new_game_pos
+MainMenuParameters --> Point: m_load_save_pos
+MainMenuParameters --> Point: m_credit_btn_pos
+
+interface IMainMenuInterpretor {
+    SetBackgroundImage(mmp: MainMenuParameters, bg_img: String)
+    SetLogoImg(mmp: MainMenuParameters, logo_img: String)
+    SetLogoXPos(mmp: MainMenuParameters, x_pos: UInt8)
+    SetLogoYPos(mmp: MainMenuParameters, y_pos: UInt8)
+    SetNewGameXPos(mmp: MainMenuParameters, x_pos: UInt8)
+    SetNewGameYPos(mmp: MainMenuParameters, y_pos: UInt8)
+    SetLoadSaveXPos(mmp: MainMenuParameters, x_pos: UInt8)
+    SetLoadSaveYPos(mmp: MainMenuParameters, y_pos: UInt8)
+    SetCreditXPos(mmp: MainMenuParameters, x_pos: UInt8)
+    SetCreditYPos(mmp: MainMenuParameters, y_pos: UInt8)
+}
+
+class MainMenuInterpretor {
+
+}
+
+MainMenuInterpretor --|> IMainMenuInterpretor
+
+class MainMenuParserer {
+    + MainMenuParserer(interpretor: IMainMenuInterpretor*)
+    + ReadMainMenuParametersFile(file: ifstream): MainMenuParameters*
+}
+
+MainMenuParserer --> IMainMenuInterpretor: m_interpretor
+
+struct OptionsMenuParameters {
+    m_bg_img: String
+    m_btn_height: UInt8
+    m_btn_length: UInt8
+    m_sound_icon: String
+    m_video_icon: String
+    m_control_icon: String
+}
+
+interface IOptionsMenuInterpretor {
+    + SetBackgroundImage(omp: OptionsMenuParameters, bg_img: String)
+    + SetBtnHeight(omp: OptionsMenuParameters, btn_height: UInt8)
+    + SetBtnLength(omp: OptionsMenuParameters, btn_length: UInt8)
+    + SetSoundIncon(omp: OptionsMenuParameters, sound_icon: String)
+    + SetVideoIcon(omp: OptionsMenuParameters, video_icon: String)
+    + SetControlIcon(omp: OptionsMenuParameters, control_icon: String)
+}
+
+class OptionsMenuInterpretor {
+
+}
+
+OptionsMenuInterpretor --|> IOptionsMenuInterpretor
+
+class OptionsMenuParserer {
+    + OptionsMenuParserer(interpretor: IOptionsMenuInterpretor*)
+    + ReadOptionsMenuParametersFile(file: ifstream): OptionsMenuParameters*
+}
+
+OptionsMenuParserer --> IOptionsMenuInterpretor
+
+interface IMovementFileInterpretor {
+    + CreateMovement(mp_mvt: Map<string,Movement>, mvt: Vector<Point>, mvt_name: String) 
+}
+
+class MovementFileInterpretor {
+
+}
+
+MovementFileInterpretor --|> IMovementFileInterpretor
+
+class MovementFileParserer {
+    + MovementFileParserer(interpretor: IMovementFileInterpretor*)
+    + ReadMovementFile(file: ifstream): Map<string,Movement>*
+}
+
+MovementFileParserer --> IMovementFileInterpretor
+
+enum in_game_option_position {
+    inside_bottom
+    inside_top
+    outside_right
+    outside_left
+    none
+}
+
+struct BufferData {
+    m_bg_img: String
+    m_previous_dialogue: List<Pair<String,String>>
+    nb_current_dialogue: UInt
+}
+
+BufferData [String] --> Point : m_on_screen
+
+class Save {
+    + Save()
+    + ReadBufferFile(file: ifstream)
+    + ReadSaveFile(file: ifstream)
+    + SaveBuffer(file: ofstream)
+    + SaveSaveData(file: ofstream)
+    + AddDialogueToBuffer(dial: Dialogue)
+    + GetLastDialogue(): Pair<String,String>
+    + AddOnScreenToBuffer(img_path: String, coord: Point)
+    + RemoveOnScreenFromBuffer(img_path: String)
+    + UpdateScriptPos(script_pos: long long)
+    + UpdateBackground(bg_path: String)
+    + CleatCurrentDial()
+    + SetTextMode(txt_mode: text_mode)
+    + GetTextMode(): text_mode
+    + GetScriptLine(): long long
+    + GetBgPath(): String
+    + GetNbCurrentDial(): UInt8
+    + GetDialogues(): List<Pair<String,String>>
+    + GetOnScreen(): List<Pair<String,Point>>
+}
+
+Save --> SaveData: m_user_data
+Save --> BufferData: m_buffer
+
+interface ISaveLoader {
+    + LoadSave(file: ifstream, igw: InGameWindow*, save: Save):
+}
+
+class InGameWindow {
+    - m_text_colotr: SDL_Color
+    - m_font: TTF_Font*
+    - m_igop: InGameOverlayParameters*
+    - m_igmp: InGameMenuParameters*
+    - IsMenuOpen: bool
+    - IsTextShown: bool
+    - m_script: ifstream
+    - m_btn_choice_count: Int8
+    + m_sl: ISaveLoader*
+    + InGameWindow(isl: ISaveLoader*, igop: InGameOverlayParameters*, igmp: InGameMenuParameters*)
+    + GetIgop(): InGameOverlayParameters*
+    + GetBgImg(): SDL_Texture*
+    + GetSprite(img_path: String): Sprite*
+    + GetTextMode(): text_mode
+    + GetCurrentScript(): ifstream
+    + GetPreviousDialogue(): List<Dialogue>
+    + SetBackgroundImage(bg_img: String, SDL_Renderer*)
+    + SetTextColor(color: SDL_Color)
+    + SetFont()
+    + SetCurrentScript(file: ifstream)
+    + SetTextMode(text_mode: text_mode)
+    + SwitchTextMode()
+    + ShowText()
+    + AddPreviousDialogue(dial: Dialogue)
+    + AddCurrentDialogue(dial: Dialogue)
+    + AddCurrentDialogueAtFront(dial: Dialogue)
+    + AddOnScreenSprite(img_path: String, coord: Point, rend: SDL_Renderer*, SDL_Texture*)
+    + AddMovementToSprite(image_path: String, mvt: Movement)
+    + RemoveOnScrenSprite(img_path: String)
+    + CreateDialogue(text: String, chr: Characters, rend: SDL_Renderer*): Dialogue
+    + InitButtons(rend: SDL_Renderer*)
+    + DestroyOnScreenSprite()
+    + DestroyDialogues()
+    + CleanCurrentMessages()
+    + CleanOnScrenSprites()
+    + Click(win: Window)
+}
+
+InGameWindow --|> Screen
+InGameWindow --> InGameOverlayParameters : - m_igop
+InGameWindow --> InGameMenuParameters : - m_igmp
+InGameWindow *--> Dialogue : - m_previous_dialogue
+InGameWindow *--> Dialogue : - m_current_dialogue
+InGameWindow *--> Button : - m_buttons
+InGameWindow [String] --> Sprite : - m_on_screen_sprites
+
+class InterpretedSaveLoader {
+
+}
+
+InterpretedSaveLoader --|> ISaveLoader
+
+class SaveScreen {
+    - m_save_buttons: map<string,map<UInt8,Savebutton>>
+    - m_current_page: UInt8
+    + SaveScreen(smp: SavesMenuParameters*)
+    + GetSmp(): SavesMenuParameters*
+    + GetBgImg(): SDL_Texture*
+    + GetCurrentSave(): Save
+    + GetSave(slot: UInt8, page: UInt8): Save
+    + GetMenuButtons(): Vector<Button>
+    + InitScreen(rend: SDL_Renderer*, win: Window*)
+    + UpdateButton(slot_nb: UInt8, rend: SDL_Renderer*, win: Window*)
+    + WriteSaveData(project_name: String, page: UInt8, slot: UInt8)
+    + ReadSaveData(project_name: String, page: UInt8, slot: UInt8, save: Save): Bool
+    + ReadAllSaveData(project_name: String)
+    + SetBackgroundImg(bg_img: String, rend: SDL_Renderer*)
+    + SetMenuState(state: SaveMenuState)
+    + SetCurrentPage(page: UInt8)
+    + SetCurrentSave(slot: UInt8, page: UInnt8): bool
+    + GetCurrentPage(): UInt8
+    + GetsSaveMenuState(): SaveMenuState
+    + Click(win: Window*)
+    + WhichSaveBtn(x: short, y: short): UInt8
+    + WhichPageBtn(x: short, y: short): UInt8
+}
+
+SaveScreen --|> Screen
+SaveScreen *--> Savebutton : - m_save_buttons
+SaveScreen --> SavesMenuParameters : - m_smp
+SaveScreen --> SaveMenuState : - m_state
+SaveScreen --> Save : + m_save
+
+
+class Window {
+    - m_name: String
+    - m_height: UInt8
+    - m_length: UInt8
+    - m_open: bool
+    - m_screenshot: SDL_Surface*
+    - m_window: SDL_Window*
+    - m_window: SDL_Window*
+    - m_renderer: SDL_Renderer*
+    + Window(name: String, height: UInt8, length: UInt8, isl: ISaveLoader*, igop: InGameOverlayParameters*, igmp: InGameMenuParameters*, smp: SavesMenuParameters*, mmp: MainMenuParameters*, omp: OptionsMenuParameters*, char_map: map<string,Characters>*)
+    + Init(script: ifstream)
+    + GetName(): String
+    + GetHeight(): UInt8
+    + GetLength(): UInt8
+    + GetRenderer(): SDL_Renderer*
+    + GetFont(): TTF_Font*
+    + GetSprite(img_path: String): Sprite*
+    + GetCharMap(): map<string,Characters>*
+    + GetIgw(): InGameWindow*
+    + GetSc(): SaveScreen*
+    + TakeScreenShot()
+    + SaveScreenShot(file_name: String, file_path: String)
+    + SetInGame(isl: ISaveLoader*, igop: InGameOverlayParameters*, igmp: InGameMenuParameters*)
+    + SetSaveScreen(smp: SavesMenuParameters*)
+    + SetMainMenu(mmp: MainMenuParameters*)*
+    + SetOptionsMenu(omp: OptionsMenuParameters*)
+    + AddSprite(img_path: String, coord: Point)
+    + AddSpriteWithMovement(img_path: String, mvt: Movement)
+    + RemoveSprite(img_path: String)
+    + Maximize()
+    + UpdateSave(nb_line: Int, dial: Dialogue)
+    + UpdateBackground(bg_path: String)
+    + IsOpen(): bool
+    + ReactEvent()
+    + IsClicked: bool
+    + RenderImage()
+    + Click()
+    + InitFont()
+    + ~Window()
+}
+
+Window [string] --> Characters : m_char_map
+Window --> Screen : m_current
+Window --> InGameWindow : m_igw
+Window --> SaveScreen : m_sw
+Window --> OptionsMenuParameters: m_omp
+Window --> MainMenuParameter: m_mmp
+Window --|> RenderEventListener
+
+@enduml

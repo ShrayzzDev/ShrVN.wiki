@@ -1,4 +1,4 @@
-# Welcome to the ShrVN wiki!
+# Welcome to the ShrVN wiki
 
 This wiki will contain **technical** documentation.  
 If you want to create your project using ShrVN, you should look at [this documentation](http://shrayzz.fr) instead
